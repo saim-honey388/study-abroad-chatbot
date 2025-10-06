@@ -11,7 +11,7 @@ from app.models.academic_history import AcademicHistory
 from app.models.english_test import EnglishTest
 from app.models.study_preference import StudyPreference
 from app.utils.merge_utils import merge_profile
-from app.services.unified_single import UnifiedSingleCall, respond as unified_respond, _find_next_missing_field
+from app.services.unified_single import UnifiedSingleCall, respond as unified_respond
 from app.services.document_processor import process_document
 from app.config import GEMINI_API_KEY, ENV, DEBUG
 
@@ -161,6 +161,7 @@ def start_chat(data: StartRequest, db: Session = Depends(get_db)):
         "full_name": data.name,
         "phone": {"raw": data.phone, "verified": False},
         "email": {"raw": data.email, "verified": False},
+        "completed_fields": ["full_name", "email", "phone"],
         "academic_history": [],
         "preferred_subjects": [],
         "preferred_countries": [],
@@ -226,28 +227,17 @@ def send_message(payload: MessageRequest, db: Session = Depends(get_db)):
     unified_time = time.perf_counter()
     print(f"🧠 Unified single call in {(unified_time - unified_start) * 1000:.1f}ms")
 
-    # Merge intake fields into profile
+    # Merge intake fields into profile (values only from LLM extraction)
     extracted_fields = {k: v for k, v in (intake.dict(exclude_none=True)).items()}
     prev_profile = session.profile or {}
     updated_profile = merge_profile(prev_profile, extracted_fields)
 
-    # Mark completed fields to prevent re-asking (only true provided fields)
+    # Completed fields: trust LLM's returned completed_fields + preserve previous
     try:
-        # Preserve previously completed fields and add newly extracted ones
         prev_completed = set((prev_profile or {}).get("completed_fields") or [])
-        completed = set(updated_profile.get("completed_fields") or []) | prev_completed
-        safe_keys = {
-            "full_name","age","email","phone","academic_level","recent_grades","institution",
-            "year_completed","major","field_of_study","preferred_countries","target_level",
-            "english_tests","financial","budget_min","budget_max","career_goals"
-        }
-        for k, v in (extracted_fields or {}).items():
-            if k in safe_keys and v is not None:
-                completed.add(k)
-        if isinstance(extracted_fields.get("english_tests"), list) and len(extracted_fields["english_tests"]) > 0:
-            completed.add("english_tests")
-        completed.discard("completed_fields")
-        updated_profile["completed_fields"] = list(completed)
+        llm_completed = set(intake.completed_fields or [])
+        completed = prev_completed | llm_completed
+        updated_profile["completed_fields"] = list(sorted(completed))
     except Exception:
         pass
 
@@ -259,32 +249,9 @@ def send_message(payload: MessageRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(session)
 
-    # Dialog already produced by unified call; but if suggested question targets a now-completed field, advance
-    try:
-        if next_question_id:
-            target_field = str(next_question_id).replace("ask_", "")
-            completed = set(updated_profile.get("completed_fields") or [])
-            # Consider non-empty values as completed implicitly too
-            val = updated_profile.get(target_field)
-            def _is_empty(v):
-                if v is None: return True
-                if isinstance(v, str) and v.strip() == "": return True
-                if isinstance(v, (list, dict)) and len(v) == 0: return True
-                return False
-            if target_field in completed or not _is_empty(val):
-                fallback = _find_next_missing_field(updated_profile)
-                if fallback:
-                    missing_key, question = fallback
-                    next_question_id = f"ask_{missing_key}"
-                    bot_message = question
-                    # Only inject defaults if LLM provided none and the defaults semantically fit
-                    if not quick_replies:
-                        lower_msg = (bot_message or "").lower()
-                        # Avoid test-name defaults when the question asks for scores
-                        if not (missing_key == "english_tests" and ("score" in lower_msg or "band" in lower_msg)):
-                            quick_replies = _default_quick_replies_for(missing_key)
-    except Exception:
-        pass
+    # DISABLED: Backend guardrail fallback logic - let LLM handle everything
+    # This prevents the fallback from overriding LLM responses and causing duplicate questions
+    pass
 
     # Sanitize quick replies to be list[str] for response model compatibility
     sanitized_quick: list[str] = []

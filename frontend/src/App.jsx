@@ -47,6 +47,8 @@ export default function App() {
   const rootListRef = useRef(null);
   const fileRef = useRef(null);
   const listRef = useRef(null);
+  // Guard against races: only apply latest response
+  const pendingIdRef = useRef(0);
 
   const emojiList = ["😀","😁","😂","😊","😉","😍","🤩","👍","🙏","🎓","✈️","🇺🇸","🇬🇧","🇨🇦","🇦🇺"];
 
@@ -192,8 +194,13 @@ export default function App() {
     pushMsg(userMsg);
     if (overrideText === undefined) setInput("");
     setLoading(true);
+    // Clear stale quick replies to avoid mismatch with next bot_message
+    setQuickReplies([]);
+    // Track request id to prevent racing responses
+    const reqId = (pendingIdRef.current += 1);
     try {
       const res = await sendMessage(sessionId, userMsg.text);
+      if (reqId !== pendingIdRef.current) return;
       pushMsg({ sender: "bot", text: res.bot_message });
       setQuickReplies(Array.isArray(res.quick_replies) ? res.quick_replies : []);
     } catch {
@@ -348,7 +355,7 @@ export default function App() {
                 </div>
                 {/* Email */}
                 <div className="group">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+                  <label className="block text sm font-semibold text-gray-700 mb-2">Email Address</label>
                   <div className="relative">
                     <input className={`w-full px-4 py-3 border-2 rounded-xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition-all duration-200 ${validationErrors.email ? 'border-red-300 bg-red-50' : 'border-gray-200 hover:border-gray-300 focus:border-indigo-500'}`} value={startEmail} onChange={(e)=>setStartEmail(e.target.value)} placeholder="your.email@example.com"/>
                   </div>
@@ -391,7 +398,7 @@ export default function App() {
                 {quickReplies?.length ? (
                   <div className="flex flex-wrap gap-2 justify-end">
                     {quickReplies.map((qr, i) => (
-                      <button key={i} onClick={()=>onSend(qr)} className="text-xs bg-white border border-blue-200 text-blue-600 px-3 py-2 rounded-full hover:bg-blue-50 transition-colors">{qr}</button>
+                      <button key={i} onClick={()=>onSend(qr)} disabled={loading} className={`text-xs bg-white border border-blue-200 px-3 py-2 rounded-full transition-colors ${loading ? 'opacity-60 cursor-not-allowed text-blue-300' : 'text-blue-600 hover:bg-blue-50'}`}>{qr}</button>
                     ))}
                   </div>
                 ) : null}

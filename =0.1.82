@@ -1,0 +1,42 @@
+Collecting langchain==0.2.11
+  Downloading langchain-0.2.11-py3-none-any.whl.metadata (7.1 kB)
+Collecting langchain-core==0.2.27
+  Downloading langchain_core-0.2.27-py3-none-any.whl.metadata (6.2 kB)
+Collecting langchain-community==0.2.10
+  Downloading langchain_community-0.2.10-py3-none-any.whl.metadata (2.7 kB)
+Collecting langchain-openai==0.1.23
+  Downloading langchain_openai-0.1.23-py3-none-any.whl.metadata (2.6 kB)
+Requirement already satisfied: langsmith in ./venv/lib/python3.10/site-packages (0.4.30)
+Collecting langsmith
+  Downloading langsmith-0.4.31-py3-none-any.whl.metadata (14 kB)
+Requirement already satisfied: PyYAML>=5.3 in ./venv/lib/python3.10/site-packages (from langchain==0.2.11) (6.0.2)
+Requirement already satisfied: SQLAlchemy<3,>=1.4 in ./venv/lib/python3.10/site-packages (from langchain==0.2.11) (2.0.43)
+Requirement already satisfied: aiohttp<4.0.0,>=3.8.3 in ./venv/lib/python3.10/site-packages (from langchain==0.2.11) (3.12.15)
+Requirement already satisfied: async-timeout<5.0.0,>=4.0.0 in ./venv/lib/python3.10/site-packages (from langchain==0.2.11) (4.0.3)
+Collecting langchain-text-splitters<0.3.0,>=0.2.0 (from langchain==0.2.11)
+  Downloading langchain_text_splitters-0.2.4-py3-none-any.whl.metadata (2.3 kB)
+Collecting langsmith
+  Downloading langsmith-0.1.147-py3-none-any.whl.metadata (14 kB)
+Collecting numpy<2,>=1 (from langchain==0.2.11)
+  Downloading numpy-1.26.4-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (61 kB)
+Requirement already satisfied: pydantic<3,>=1 in ./venv/lib/python3.10/site-packages (from langchain==0.2.11) (2.11.9)
+Requirement already satisfied: requests<3,>=2 in ./venv/lib/python3.10/site-packages (from langchain==0.2.11) (2.32.5)
+Collecting tenacity!=8.4.0,<9.0.0,>=8.1.0 (from langchain==0.2.11)
+  Downloading tenacity-8.5.0-py3-none-any.whl.metadata (1.2 kB)
+Requirement already satisfied: jsonpatch<2.0,>=1.33 in ./venv/lib/python3.10/site-packages (from langchain-core==0.2.27) (1.33)
+Collecting packaging<25,>=23.2 (from langchain-core==0.2.27)
+  Downloading packaging-24.2-py3-none-any.whl.metadata (3.2 kB)
+Requirement already satisfied: typing-extensions>=4.7 in ./venv/lib/python3.10/site-packages (from langchain-core==0.2.27) (4.15.0)
+Requirement already satisfied: dataclasses-json<0.7,>=0.5.7 in ./venv/lib/python3.10/site-packages (from langchain-community==0.2.10) (0.6.7)
+INFO: pip is looking at multiple versions of langchain-openai to determine which version is compatible with other requirements. This could take a while.
+
+The conflict is caused by:
+    The user requested langchain-core==0.2.27
+    langchain 0.2.11 depends on langchain-core<0.3.0 and >=0.2.23
+    langchain-community 0.2.10 depends on langchain-core<0.3.0 and >=0.2.23
+    langchain-openai 0.1.23 depends on langchain-core<0.3.0 and >=0.2.35
+
+To fix this you could try to:
+1. loosen the range of package versions you've specified
+2. remove package versions to allow pip to attempt to solve the dependency conflict
+
