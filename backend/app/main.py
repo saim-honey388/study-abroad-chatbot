@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.api import endpoints
 from app.db.session import Base, engine
-from app.config import ALLOWED_ORIGINS, ENV, DEBUG
+from app.config import ALLOWED_ORIGINS, ENV, DEBUG, LOG_LLM_DEBUG
 import time
 import logging
 import os
@@ -74,7 +74,7 @@ def health():
 
 @app.get("/ready")
 def ready():
-    return {"status": "ready"}
+    return {"status": "ready", "llm_debug": bool(LOG_LLM_DEBUG)}
 
 # -----------------
 # OpenAI test route
